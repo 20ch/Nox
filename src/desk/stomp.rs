@@ -3,48 +3,77 @@ use super::{Song, draw::*, words::small};
 use std::ops::Range;
 
 const AHEAD: f64 = 0.17;
+const ROWS: usize = 4;
 
 struct Row {
     words: Range<usize>,
     loud: bool,
 }
-/// Big words alone, small ones together.
-fn rows(song: &Song, line: Range<usize>) -> Vec<Row> {
-    let mut rows: Vec<Row> = Vec::new();
-    for k in line.clone() {
-        let text = &song.words[k].text;
-        let last = k + 1 == line.end;
-        let loud = !small(text) || last && rows.last().is_none_or(|r| !r.loud);
-        if let Some(row) = rows.last_mut().filter(|r| r.loud == loud) {
-            let long: usize = song.words[row.words.start..=k]
-                .iter()
-                .map(|w| w.text.chars().count())
-                .sum();
-            if long <= if loud { 8 } else { 11 } {
-                row.words.end = k + 1;
-                continue;
+/// How badly these words sit together in one row.
+fn cost(song: &Song, words: Range<usize>, loud: bool) -> f64 {
+    let words = &song.words[words];
+    let long: usize = words.iter().map(|w| w.text.chars().count()).sum();
+    let odd = words.iter().filter(|w| small(&w.text) == loud).count() as f64;
+    let more = words.len() as f64 - 1.;
+    if loud {
+        odd * 2. + long.saturating_sub(8) as f64 + more * 0.5
+    } else {
+        odd + long.saturating_sub(12) as f64 + (more - 1.).max(0.) * 0.6
+    }
+}
+/// Small and big rows take turns, and the last one is big.
+fn rows(song: &Song, words: Range<usize>) -> Vec<Row> {
+    // The best way to reach each word, for a number of rows and the kind of the last one.
+    let mut best = vec![[[(f64::MAX, 0); 2]; ROWS + 1]; words.len() + 1];
+    best[0][0] = [(0., 0); 2];
+    for end in 1..=words.len() {
+        for (count, kind) in (1..=ROWS).flat_map(|c| [(c, 0), (c, 1)]) {
+            for from in 0..end {
+                let row = words.start + from..words.start + end;
+                let same = if from == 0 { 0. } else { 1.5 };
+                let before = best[from][count - 1];
+                let before = before[1 - kind].0.min(before[kind].0 + same);
+                let sum = before + cost(song, row, kind == 1);
+                if sum < best[end][count][kind].0 {
+                    best[end][count][kind] = (sum, from)
+                }
             }
         }
-        rows.push(Row {
-            words: k..k + 1,
-            loud,
-        })
     }
+    let last = &best[words.len()];
+    let (mut count, mut kind) = (1..=ROWS)
+        .flat_map(|c| [(c, 1), (c, 0)])
+        .min_by(|a, b| {
+            let sum = |x: &(usize, usize)| last[x.0][x.1].0 + 1.5 * (1 - x.1) as f64;
+            sum(a).total_cmp(&sum(b))
+        })
+        .unwrap_or((1, 1));
+    let mut rows = Vec::new();
+    let mut end = words.len();
+    while end > 0 {
+        let from = best[end][count][kind].1;
+        rows.push(Row {
+            words: words.start + from..words.start + end,
+            loud: kind == 1,
+        });
+        count -= 1;
+        if from > 0 && best[from][count][1 - kind].0 <= best[from][count][kind].0 + 1.5 {
+            kind = 1 - kind
+        }
+        end = from
+    }
+    rows.reverse();
     rows
 }
-/// At most four rows at a time.
+/// The whole line, unless it is too long for the rows.
 fn card(song: &Song, word: usize) -> Vec<Row> {
-    let mut rows = rows(song, song.line_of(word));
-    let count = rows.len().div_ceil(4);
-    let each = rows.len().div_ceil(count);
-    let at = rows
+    let line = song.line_of(word);
+    let long: usize = song.words[line.clone()]
         .iter()
-        .position(|r| r.words.contains(&word))
-        .unwrap_or(0)
-        / each
-        * each;
-    rows.truncate((at + each).min(rows.len()));
-    rows.split_off(at)
+        .map(|w| w.text.chars().count())
+        .sum();
+    let count = line.len().div_ceil(8).max(long.div_ceil(36));
+    rows(song, song.piece(word, line.len().div_ceil(count)).0)
 }
 fn text(song: &Song, row: &Row) -> String {
     let words: Vec<_> = song.words[row.words.clone()]
@@ -58,12 +87,14 @@ fn place(pen: &Pen, rows: &[Row], runs: &[Run]) -> Vec<Pose> {
     let mut poses: Vec<Pose> = Vec::new();
     let mut y = 0.;
     let mut before: Option<(f64, f64)> = None;
+    // Rows lean one way until a big one, then the other way.
+    let mut lean = -1.;
     for (k, (row, run)) in rows.iter().zip(runs).enumerate() {
         let seed = row.words.start;
         let size = if row.loud {
             (w * 0.62 / run.width).min(h * 0.38)
         } else {
-            (w * 0.27 / run.width).min(h * 0.135)
+            (w * 0.36 / run.width).min(h * 0.14)
         };
         let wide = run.width * size;
         // A short word leaves room for the small ones on its right.
@@ -71,27 +102,24 @@ fn place(pen: &Pen, rows: &[Row], runs: &[Run]) -> Vec<Pose> {
             && long < w * 0.36
         {
             let at = (edge + wide / 2. + w * 0.02, y - size * 0.9);
-            poses.push(Pose::new(at, size, -6.));
+            poses.push(Pose::new(at, size, lean * 6.));
             before = None;
             continue;
         }
-        let turn = if row.loud {
-            if k % 2 == 0 { 7.5 } else { -8.5 }
-        } else if k % 2 == 0 {
-            -5.
-        } else {
-            5.
-        };
+        if row.loud && k < 2 && dice(seed, 5) < 0.3 {
+            lean = -lean
+        }
+        let turn = lean * if row.loud { 8. } else { 4.5 };
         let rise = wide * f64::to_radians(turn).sin().abs();
         let tall = size * 0.74 + rise * 0.8 + h * 0.035;
-        let shift = if row.loud {
-            w * 0.05 * (dice(seed, 7) - 0.5)
-        } else {
-            w * if dice(seed, 9) < 0.6 { -0.15 } else { 0.13 }
-        };
+        // They all start near the same edge.
+        let shift = wide / 2. + w * 0.07 * (dice(seed, 7) - 0.5);
         poses.push(Pose::new((shift, y + tall / 2.), size, turn));
         y += tall;
         before = row.loud.then_some((shift + wide / 2., wide));
+        if row.loud {
+            lean = -lean
+        }
     }
     // The block keeps to the middle of the screen, however many rows it has.
     let (mut l, mut r) = (f64::MAX, f64::MIN);
@@ -154,10 +182,9 @@ pub fn draw(pen: &mut Pen, song: &Song, word: Option<usize>, t: f64) -> (Back, O
         pose.at.0 -= gone * gone * w * 0.55;
         let run = &runs[k];
         let seed = row.words.start;
-        let (a, b) = match (row.loud, dice(seed, 3)) {
-            (true, r) if r < 0.72 => (0xFFFFFF, 0x9468F4),
-            (true, _) => (0xFF79B4, 0xF0147E),
-            (false, r) if r < 0.55 => (0xA8FFF6, 0x5FEBE0),
+        let (a, b) = match (row.loud, k) {
+            (true, _) => (0xFFFFFF, 0x9468F4),
+            (false, 0) => (0xA8FFF6, 0x5FEBE0),
             (false, _) => (0xF5479C, 0xE0107A),
         };
         let edge = run.width / 2.;
@@ -177,4 +204,44 @@ pub fn draw(pen: &mut Pen, song: &Song, word: Option<usize>, t: f64) -> (Back, O
         })
     }
     (back, Some(cast))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{activity::Track, lyrics::Lyrics};
+    fn cards(line: &str) -> Vec<Vec<String>> {
+        let lyrics = Lyrics::lrc(&format!("[00:01.00]{line}\n[00:09.00]end"));
+        let song = Song::new(&Track::default(), lyrics.as_ref());
+        let mut out = Vec::new();
+        let mut word = 0;
+        while song.words[word].line == 0 {
+            let rows = card(&song, word);
+            assert_eq!(rows[0].words.start, word);
+            word = rows[rows.len() - 1].words.end;
+            out.push(rows.iter().map(|r| text(&song, r)).collect())
+        }
+        out
+    }
+    #[test]
+    fn a_line_stays_whole() {
+        assert_eq!(
+            cards("We don't follow the falling stars"),
+            [["WE DON'T", "FOLLOW", "THE FALLING", "STARS"]]
+        );
+        assert_eq!(
+            cards("Oh my, it's a long way"),
+            [["OH", "MY, IT'S A", "LONG WAY"]]
+        );
+        assert_eq!(cards("Drink water"), [["DRINK", "WATER"]]);
+        assert_eq!(cards("love"), [["LOVE"]]);
+    }
+    #[test]
+    fn a_long_line_is_cut() {
+        let cards = cards("one two three four five six seven eight nine ten eleven twelve");
+        assert_eq!(cards.len(), 2);
+        assert!(cards.iter().all(|c| c.len() <= ROWS));
+        let words: usize = cards.iter().flatten().map(|r| r.split(' ').count()).sum();
+        assert_eq!(words, 12);
+    }
 }
