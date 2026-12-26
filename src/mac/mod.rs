@@ -910,7 +910,10 @@ impl Delegate {
             }
             4 => {
                 // The full screen player hides the bubble until it is gone.
-                data.deck.borrow_mut().track = Some(nox::gallery::track());
+                // Sampled now: a Mac awake for minutes would have finished the song.
+                let mut track = nox::gallery::track();
+                track.sampled = controller::now();
+                data.deck.borrow_mut().track = Some(track);
                 self.open_show();
                 assert!(data.show.borrow().is_some());
                 assert_eq!(d.beads.standing(), 0);

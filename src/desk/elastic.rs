@@ -323,22 +323,31 @@ pub fn draw(pen: &mut Pen, song: &Song, word: Option<usize>, t: f64) -> (Back, O
         let icon = trace(icon, |p| (w * 0.86 + p.0 * size, h * 0.16 + p.1 * size));
         pen.shape(30, icon, Fill::Flat(BLUE), unit(age * 8.))
     }
+    // Three dots while a note lasts. The words shrink a little when they need room.
+    let dots = own.length() > 0.8 && burst <= 0.;
+    let dot = |pose: Pose, k: u32| pose.map((0.42 + 0.2 * f64::from(k), 0.31));
+    if dots && let (Some(first), Some(last)) = (spots.first(), spots.last()) {
+        let hold = (first.pose.at.0 - first.pose.size * 0.4, last.pose.at.1);
+        let right = dot(last.pose, 2).0 + last.pose.size * 0.1;
+        let fit = ((w * 0.97 - hold.0) / (right - hold.0)).min(1.);
+        let fit = lerp(1., fit, ease((t - own.at - 0.35) / 0.3));
+        for Spot { pose, .. } in &mut spots {
+            pose.at = point(hold, pose.at, fit);
+            pose.size *= fit
+        }
+    }
     letters(pen, song, &spots, |spot| {
         let word = &song.words[spot.word];
         let step = (word.length() * 0.62 / word.text.chars().count().max(1) as f64).min(0.075);
         let age = (t - word.at - spot.letter as f64 * step) / 0.24;
         (unit(age * 1.5), 0.55 + 0.45 * spring(age), age)
     });
-    // Three dots while a note lasts.
-    if own.length() > 0.8
-        && burst <= 0.
-        && let Some(last) = spots.last()
-    {
+    if dots && let Some(last) = spots.last() {
         for k in 0..3 {
             let age = (t - own.at - 0.5 - 0.12 * f64::from(k)) / 0.15;
-            let at = last.pose.map((0.42 + 0.2 * f64::from(k), 0.31));
             let r = last.pose.size * 0.062;
-            pen.shape(40 + k as u64, oval(at, r, r), Fill::Flat(BLUE), unit(age))
+            let path = oval(dot(last.pose, k), r, r);
+            pen.shape(40 + u64::from(k), path, Fill::Flat(BLUE), unit(age))
         }
     }
     (back, None)

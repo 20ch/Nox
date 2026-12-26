@@ -12,12 +12,12 @@ close() {
 "$stage" wallpaper "$PWD/docs/assets/samples/desk.jpg"
 "$stage" leave
 sleep 2
-# Real clicks: the note, the second style, then the note again.
+# Real clicks, in points from the top centre: the note, the second style, the note again.
 target/debug/nox --show=music -Look Stomp &
 pid=$!
 sleep 3
 step=1
-for spot in "102 135" "-19 77" "102 135"; do
+for spot in "102 39" "-17 97" "102 39"; do
   # shellcheck disable=SC2086
   "$stage" click $spot
   sleep 1.5

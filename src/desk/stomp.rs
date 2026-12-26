@@ -9,11 +9,10 @@ struct Row {
     words: Range<usize>,
     loud: bool,
 }
-/// How badly these words sit together in one row.
-fn cost(song: &Song, words: Range<usize>, loud: bool) -> f64 {
-    let words = &song.words[words];
-    let long: usize = words.iter().map(|w| w.text.chars().count()).sum();
-    let odd = words.iter().filter(|w| small(&w.text) == loud).count() as f64;
+/// How badly words sit together in one row, from their lengths and whether each is small.
+fn cost(words: &[(usize, bool)], loud: bool) -> f64 {
+    let long: usize = words.iter().map(|w| w.0).sum();
+    let odd = words.iter().filter(|w| w.1 == loud).count() as f64;
     let more = words.len() as f64 - 1.;
     if loud {
         odd * 2. + long.saturating_sub(8) as f64 + more * 0.5
@@ -23,17 +22,21 @@ fn cost(song: &Song, words: Range<usize>, loud: bool) -> f64 {
 }
 /// Small and big rows take turns, and the last one is big.
 fn rows(song: &Song, words: Range<usize>) -> Vec<Row> {
+    // Asked on every frame: each word is read once.
+    let read: Vec<_> = song.words[words.clone()]
+        .iter()
+        .map(|w| (w.text.chars().count(), small(&w.text)))
+        .collect();
     // The best way to reach each word, for a number of rows and the kind of the last one.
     let mut best = vec![[[(f64::MAX, 0); 2]; ROWS + 1]; words.len() + 1];
     best[0][0] = [(0., 0); 2];
     for end in 1..=words.len() {
-        for (count, kind) in (1..=ROWS).flat_map(|c| [(c, 0), (c, 1)]) {
-            for from in 0..end {
-                let row = words.start + from..words.start + end;
-                let same = if from == 0 { 0. } else { 1.5 };
+        for (from, kind) in (0..end).flat_map(|f| [(f, 0), (f, 1)]) {
+            let row = cost(&read[from..end], kind == 1);
+            let same = if from == 0 { 0. } else { 1.5 };
+            for count in 1..=ROWS {
                 let before = best[from][count - 1];
-                let before = before[1 - kind].0.min(before[kind].0 + same);
-                let sum = before + cost(song, row, kind == 1);
+                let sum = row + before[1 - kind].0.min(before[kind].0 + same);
                 if sum < best[end][count][kind].0 {
                     best[end][count][kind] = (sum, from)
                 }
@@ -175,7 +178,9 @@ pub fn draw(pen: &mut Pen, song: &Song, word: Option<usize>, t: f64) -> (Back, O
     let old = place(pen, &rows[..seen - 1], &runs[..seen - 1]);
     let new = place(pen, &rows[..seen], &runs[..seen]);
     // The whole block leaves sideways just before the next one.
-    let end = song.words[rows[rows.len() - 1].words.end - 1].end;
+    let next = rows[rows.len() - 1].words.end;
+    let until = song.words[next - 1].until;
+    let end = song.words.get(next).map_or(until, |w| w.at.min(until));
     let gone = unit((t - end + 0.13) / 0.15);
     for (k, row) in rows[..seen].iter().enumerate() {
         let mut pose = old.get(k).map_or(new[k], |o| o.mix(new[k], moved));
