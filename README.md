@@ -119,7 +119,18 @@ The open notch lets your desktop through, with the clear glass of macOS 26 or a 
 
 While a song plays, click the note of the music card. The words land on your desktop, behind the icons and the windows. Click it again and your wallpaper is back.
 
-Seven styles, picked on the card: **Stomp**, **Tower**, **Rush**, **Fisheye**, **Elastic**, **Sticker** and **Quote**. Songs without synced lyrics show their title instead. Nothing is drawn while the music is paused or windows cover the desktop.
+<p align="center"><img src="docs/assets/desk/styles.webp" alt="The same line of a song on a Mac desktop, in seven animated styles" width="760"></p>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/desk/card.jpg" alt="Music card open over the desktop lyrics, with its note lit and a row of styles"><br><b>One click on the note</b><br>Then pick a style on the card. Nox keeps the last one.</td>
+<td width="50%"><img src="docs/assets/desk/tower.jpg" alt="A tower of words over the desktop"><br><b>Seven styles</b><br>Stomp, Tower, Rush, Fisheye, Elastic, Sticker and Quote.</td>
+</tr>
+</table>
+
+<sub>Recorded on macOS 15, with an invented song and cover. Lyrics come with a time for each line: the moment of each word is estimated.</sub>
+
+Songs without synced lyrics show their title and artist instead. Nothing is drawn while the music is paused or windows cover the desktop.
 
 ## Windows that match
 
@@ -312,6 +323,7 @@ Nox 0.4 is a development preview.
 | | Antigravity: whether it accepts the hooks and their `{}` |
 | Virtual notch, menu bar item and every window | Intel Macs, sleep and long sessions |
 | Clear card, full screen player and lyrics, with sample tracks | Player controls, covers and lyrics with real tracks |
+| Lyrics on the desktop, in each style | Their smoothness and battery use, several displays |
 
 Nox is not notarized and does not update itself. Details are in [features and limits](docs/06-etat.md).
 
