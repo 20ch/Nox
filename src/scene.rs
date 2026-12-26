@@ -4,6 +4,7 @@ use crate::{
     activity::{Action, Page, Repeat},
     agent,
     assistant::Source,
+    desk::Style,
     pods::Pods,
 };
 pub const INK: &str = "FFFFFF";
@@ -120,6 +121,15 @@ pub struct Face {
     pub agent: Option<Source>,
     /// Shuffle and repeat, only while a track is loaded.
     pub modes: Option<(bool, Repeat)>,
+    /// The lyrics are on the desktop, in this style.
+    pub desk: Option<Desk>,
+}
+/// What the music card says of the desktop.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Desk {
+    pub style: Style,
+    /// Nothing was ever looked up online: the card offers it.
+    pub ask: bool,
 }
 impl Face {
     pub fn new(
@@ -144,6 +154,7 @@ impl Face {
             task: false,
             agent: None,
             modes: None,
+            desk: None,
         }
     }
     /// A short alert below the notch, with an icon and a level when it has one.
@@ -452,6 +463,77 @@ fn knob(width: f64, i: usize) -> Box2 {
         h: 36.,
     }
 }
+/// One choice under the title of the music card.
+struct Chip {
+    frame: Box2,
+    label: &'static str,
+    action: Action,
+    on: bool,
+}
+/// The styles around the current one, as many as the card can hold.
+fn chips(width: f64, face: &Face) -> Vec<Chip> {
+    const GAP: f64 = 5.;
+    let Some(Desk { style, ask }) = face.desk.filter(|_| face.live()) else {
+        return Vec::new();
+    };
+    let start = COVER.x + COVER.w + 14.;
+    let room = width - EDGE - start - 38.;
+    let size = |label: &str| (advance(label, 11.) + 16.).ceil();
+    let mut row = Vec::new();
+    if ask {
+        // The question goes first, then a way through the styles.
+        let next = style.next();
+        row.push(("Find lyrics online", Action::Allow, true));
+        row.push((style.name(), Action::Look(next), false));
+        while row.len() > 1 && row.iter().map(|c| size(c.0) + GAP).sum::<f64>() - GAP > room {
+            row.pop();
+        }
+    } else {
+        let at = Style::ALL.iter().position(|s| *s == style).unwrap_or(0);
+        let (mut from, mut to) = (at, at + 1);
+        let mut used = size(style.name());
+        // One more on each side in turn, until nothing fits.
+        loop {
+            let before = (from, to);
+            if let Some(s) = Style::ALL.get(to)
+                && used + GAP + size(s.name()) <= room
+            {
+                used += GAP + size(s.name());
+                to += 1
+            }
+            if from > 0 && used + GAP + size(Style::ALL[from - 1].name()) <= room {
+                used += GAP + size(Style::ALL[from - 1].name());
+                from -= 1
+            }
+            if before == (from, to) {
+                break;
+            }
+        }
+        row.extend((from..to).map(|i| {
+            let s = Style::ALL[i];
+            (s.name(), Action::Look(s), i == at)
+        }))
+    }
+    let mut x = start;
+    row.into_iter()
+        .map(|(label, action, on)| {
+            let w = size(label).min(room);
+            let frame = Box2 {
+                x,
+                y: 67.,
+                w,
+                h: 20.,
+            };
+            x += w + GAP;
+            Chip {
+                frame,
+                label,
+                action,
+                on,
+            }
+        })
+        .collect()
+}
 fn tab_icon(page: Page) -> Icon {
     match page {
         Page::Home => Icon::Sun,
@@ -531,6 +613,9 @@ pub fn hit(width: f64, face: &Face, x: f64, y: f64) -> Option<Action> {
     }
     if face.live() {
         let bar = timeline(width);
+        if let Some(c) = chips(width, face).iter().find(|c| c.frame.contains(x, y)) {
+            return Some(c.action);
+        }
         if y >= 64. {
             return Some(Action::Player);
         }
@@ -574,7 +659,11 @@ pub fn hover(width: f64, face: &Face, x: f64, y: f64) -> Option<Box2> {
     let presets = (0..3)
         .map(|i| preset(width, i))
         .filter(|_| face.presets(width));
-    tabs.chain(row).chain(presets).find(|b| b.contains(x, y))
+    let chips = chips(width, face).into_iter().map(|c| c.frame);
+    tabs.chain(row)
+        .chain(presets)
+        .chain(chips)
+        .find(|b| b.contains(x, y))
 }
 
 /// Nodes before this index belong to the header and stay still between cards.
@@ -610,6 +699,7 @@ pub fn draw(width: f64, face: &Face) -> Vec<Node> {
         c,
     ));
     let active = Page::ALL.iter().position(|p| *p == face.page).unwrap_or(0);
+    let lit = |page| page == Page::Music && face.desk.is_some();
     let t = tab(width, active);
     n.push(shape(
         t.x + 1.,
@@ -617,11 +707,17 @@ pub fn draw(width: f64, face: &Face) -> Vec<Node> {
         t.w - 2.,
         22.,
         Paint::Pill(8.),
-        shade(c),
+        // The note lights up while the lyrics are on the desktop.
+        if lit(face.page) { c } else { shade(c) },
     ));
     for (i, p) in Page::ALL.iter().enumerate() {
         let t = tab(width, i);
-        let tint = if *p == face.page { c } else { FAINT };
+        let tint = match (*p == face.page, lit(*p)) {
+            (true, true) => NIGHT,
+            (true, false) => c,
+            (false, true) => MINT,
+            (false, false) => FAINT,
+        };
         n.push(icon(
             t.x + t.w / 2.,
             t.y + t.h / 2.,
@@ -975,14 +1071,18 @@ fn player(n: &mut Vec<Node>, width: f64, face: &Face) {
     let w = width - EDGE - x - if live { 38. } else { 0. };
     let y = if live { 91. } else { 87. };
     n.push(text(x, y, w, &face.title, left(16., Type::Strong), INK));
-    n.push(text(
-        x,
-        y - 17.,
-        w,
-        &face.detail,
-        left(12.5, Type::Body),
-        DIM,
-    ));
+    let chips = chips(width, face);
+    if chips.is_empty() {
+        let small = left(12.5, Type::Body);
+        n.push(text(x, y - 17., w, &face.detail, small, DIM));
+    }
+    for chip in &chips {
+        let (b, on) = (&chip.frame, chip.on);
+        n.push(pill(b.x, b.y, b.w, b.h, if on { c } else { KEY }));
+        let font = center(11., Type::Strong);
+        let ink = if on { NIGHT } else { INK };
+        n.push(text(b.x, b.y + 2.5, b.w, chip.label, font, ink));
+    }
     if !live {
         return;
     }
@@ -1179,6 +1279,38 @@ mod tests {
         f.modes = Some((true, Repeat::One));
         f
     }
+    fn on(style: Style, ask: bool) -> Face {
+        Face {
+            desk: Some(Desk { style, ask }),
+            ..playing()
+        }
+    }
+    #[test]
+    fn styles_are_offered_only_with_lyrics_on_the_desktop() {
+        assert!(chips(368., &playing()).is_empty());
+        for width in [260., 320., 368., 426.] {
+            for style in Style::ALL {
+                let f = on(style, false);
+                let row = chips(width, &f);
+                assert_eq!(row.iter().filter(|c| c.on).count(), 1);
+                for c in &row {
+                    let b = &c.frame;
+                    let (x, y) = (b.x + b.w / 2., b.y + b.h / 2.);
+                    assert_eq!(hit(width, &f, x, y), Some(c.action));
+                    assert_eq!(hover(width, &f, x, y).as_ref(), Some(b));
+                    assert!(draw(width, &f).iter().any(|n| n.frame == *b));
+                }
+                // The title still opens the player.
+                assert_eq!(hit(width, &f, 100., 100.), Some(Action::Player));
+                if width >= 368. {
+                    assert!(row.len() >= 3, "{width} {}", row.len());
+                    let row = chips(width, &on(style, true));
+                    let acts: Vec<_> = row.iter().map(|c| c.action).collect();
+                    assert_eq!(acts, [Action::Allow, Action::Look(style.next())]);
+                }
+            }
+        }
+    }
     #[test]
     fn hitboxes_follow_drawing() {
         for width in [260., 320., 368., 410.] {
@@ -1277,7 +1409,10 @@ mod tests {
     #[test]
     fn labels_and_progress_stay_inside() {
         let faces = crate::gallery::scenes().into_iter().map(|(_, f)| f);
-        for mut f in faces.chain([playing(), blank(Page::System)]) {
+        let looks = Style::ALL
+            .into_iter()
+            .flat_map(|style| [on(style, false), on(style, true)]);
+        for mut f in faces.chain([playing(), blank(Page::System)]).chain(looks) {
             for width in [172., 240., 260., 300., 368., 426.] {
                 for ratio in [0., 0.5, 1.] {
                     f.ratio = ratio;

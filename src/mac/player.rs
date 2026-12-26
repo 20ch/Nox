@@ -706,6 +706,10 @@ impl Card {
 impl Delegate {
     /// Whether lyrics are on screen right now.
     pub(super) fn reading(&self) -> bool {
+        self.singing() || self.ivars().desk.on.get()
+    }
+    /// The same in the full screen player only.
+    fn singing(&self) -> bool {
         let show = self.ivars().show.borrow();
         show.as_ref()
             .is_some_and(|s| s.lyrics.get() && !s.leaving.get())
@@ -823,7 +827,7 @@ impl Delegate {
             island.send(Event::Exit);
             island.send(Event::Timeout);
         }
-        self.sharpen(true);
+        self.sharpen();
         self.verses();
         self.pump()
     }
@@ -854,7 +858,7 @@ impl Delegate {
                 )
             };
             show.window.orderOut(None);
-            self.sharpen(false);
+            self.sharpen();
             // The bubbles come back.
             self.schedule(0.)
         }
@@ -906,6 +910,18 @@ impl Delegate {
                     show.lyrics.set(true)
                 }
             }
+            (name, 0) if name.starts_with("desk-") => {
+                let style = name.trim_start_matches("desk-");
+                let style = nox::desk::Style::from_name(style).unwrap_or_default();
+                self.desk(true);
+                self.look(style);
+                song("Violet Hours", "docs/assets/samples/dusk.jpg");
+                if name == "desk-card" {
+                    for island in &islands {
+                        island.send(Event::Open)
+                    }
+                }
+            }
             ("tour", 6) => song("Violet Hours", "docs/assets/samples/dusk.jpg"),
             ("tour", 7) => self.close_show(),
             _ => {}
@@ -917,7 +933,7 @@ impl Delegate {
             unsafe { self.performSelector_withObject_afterDelay(sel!(noxTour:), None, 2.2) }
         }
     }
-    /// Draws both windows. Returns the delay before they change, if any.
+    /// Draws the windows of the music. Returns the delay before they change, if any.
     pub(super) fn screens(&self, t: u64, wall: u64) -> Option<u64> {
         let data = self.ivars();
         let (track, lock) = {
@@ -934,9 +950,14 @@ impl Delegate {
             let card = Card::new(self.mtm(), &screen);
             data.card.replace(Some(std::rc::Rc::new(card)));
         }
+        let free = {
+            let show = data.show.borrow();
+            !locked && show.as_ref().is_none_or(|s| s.leaving.get())
+        };
+        let desk = self.backdrop(track.as_ref(), free, t);
         let Some(track) = track else {
             self.close_show();
-            return None;
+            return desk;
         };
         let card = data.card.borrow().clone();
         if let Some(card) = &card {
@@ -947,14 +968,15 @@ impl Delegate {
             show.update(&track, &data.media, t, false)
         }
         if card.is_none() && show.is_none() {
-            return None;
+            return desk;
         }
         let words = data.media.words.borrow();
         let lyrics = match &*words {
-            Words::Found(l) if self.reading() => Some(l),
+            Words::Found(l) if self.singing() => Some(l),
             _ => None,
         };
-        Some(stage::next(&track, lyrics, t, wall))
+        let next = stage::next(&track, lyrics, t, wall);
+        Some(desk.map_or(next, |ms| ms.min(next)))
     }
 }
 /// The music card of a track, for the notch and the lock screen.

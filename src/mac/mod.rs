@@ -15,6 +15,7 @@ mod calendar;
 mod clipboard;
 mod controller;
 mod cover;
+mod desk;
 #[cfg(feature = "distribution")]
 mod distribution;
 mod ears;
@@ -411,6 +412,8 @@ struct AppData {
     guide: RefCell<Option<std::rc::Rc<guide::Guide>>>,
     /// The card of the lock screen.
     card: RefCell<Option<std::rc::Rc<player::Card>>>,
+    /// Lyrics on the desktop.
+    desk: desk::Desk,
     ears: ears::Ears,
     sources: RefCell<signals::Sources>,
     settings: OnceCell<Retained<NSWindow>>,
@@ -616,10 +619,22 @@ impl Delegate {
             self.performSelector_withObject_afterDelay(sel!(noxLower:), None, seconds);
         }
     }
+    /// The screens the user left to Nox.
+    fn used_screens(&self) -> Vec<Retained<NSScreen>> {
+        let screens = NSScreen::screens(self.mtm());
+        if settings::on("MainOnly") {
+            return screens.iter().take(1).collect();
+        }
+        let hidden = self.ivars().hidden_displays.borrow();
+        let shown =
+            |s: &Retained<NSScreen>| settings::screen_id(s).is_none_or(|id| !hidden.contains(&id));
+        screens.iter().filter(shown).collect()
+    }
     fn rebuild(&self, intro: bool) {
         let mtm = self.mtm();
         self.drop_show();
         self.drop_card();
+        self.desk_moved();
         let old = self.ivars().islands.take();
         for island in old {
             island.retire()
@@ -635,17 +650,7 @@ impl Delegate {
         let mut next = Vec::new();
         let show_virtual = virtual_enabled();
         let baseline = std::env::args_os().any(|arg| arg == "--baseline");
-        for i in 0..screens.count() {
-            if i > 0 && settings::on("MainOnly") {
-                break;
-            }
-            let screen = screens.objectAtIndex(i);
-            if !settings::on("MainOnly")
-                && settings::screen_id(&screen)
-                    .is_some_and(|id| self.ivars().hidden_displays.borrow().contains(&id))
-            {
-                continue;
-            }
+        for screen in self.used_screens() {
             if let Some(mut layout) = geometry(&screen, show_virtual) {
                 if settings::on("Tall") && !layout.physical {
                     layout.open.h = (layout.open.h + 8.)
@@ -732,7 +737,8 @@ impl Delegate {
                 item.setTarget(Some(self));
             }
             menu.addItem(&NSMenuItem::separatorItem(mtm));
-            const TOOLS: [(isize, &str, &str); 8] = [
+            const TOOLS: [(isize, &str, &str); 9] = [
+                (settings::DESK, "Lyrics on Desktop", "quote.bubble"),
                 (5, "Connect Apple Music…", "music.note"),
                 (6, "Connect Spotify…", "waveform"),
                 (7, "Disconnect player", "xmark.circle"),
@@ -790,6 +796,7 @@ impl Delegate {
         }
         status.setMenu(Some(&menu));
         let _ = self.ivars().status.set(status);
+        self.desk_item()
     }
 }
 pub fn run() {
@@ -854,6 +861,7 @@ impl Delegate {
                 self.ears_card(true, 3800);
             }
             "music" | "player" | "lock-player" | "tour" | "bubbles" => self.rehearse(name),
+            name if name.starts_with("desk-") => self.rehearse(name),
             name if name.starts_with("guide") => {
                 // `guide`, or `guide-3` for one page.
                 let step = name.strip_prefix("guide-").and_then(|n| n.parse().ok());
@@ -907,6 +915,7 @@ impl Delegate {
                 assert!(data.show.borrow().is_some());
                 assert_eq!(d.beads.standing(), 0);
                 self.drop_show();
+                self.exercise_desk();
                 self.exercise_guide();
                 data.deck.borrow_mut().track = None;
                 self.pump();
@@ -931,6 +940,7 @@ impl Delegate {
             }
             _ => {
                 assert!(!d.retired.get());
+                assert_eq!(data.desk.standing(), 0);
                 println!("NOX_SMOKE_OK");
                 NSApplication::sharedApplication(self.mtm()).terminate(None);
                 return;

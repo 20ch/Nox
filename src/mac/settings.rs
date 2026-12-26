@@ -228,6 +228,12 @@ const OPTIONS: &[Choice] = &[
         "Sends title, artist and length to lrclib.net",
     ),
     choice(
+        3,
+        "NoDesk",
+        "Lyrics on the desktop",
+        "Click the note of the music card to show them",
+    ),
+    choice(
         4,
         "MusicFirst",
         "Music before timers",
@@ -399,6 +405,8 @@ const TIGHT: f64 = 44.;
 const _: () = assert!(TOP - TIGHT * 2. * Assistant::ALL.len() as f64 - 16. - NOTE >= 0.);
 /// The tool that opens the setup guide.
 pub(super) const GUIDE: isize = 19;
+/// Shows or hides the lyrics on the desktop.
+pub(super) const DESK: isize = 20;
 /// Buttons to connect an assistant: `STEP` tags for each, far from other tools.
 const STEP: isize = 6;
 const STEPS: std::ops::Range<isize> = 100..100 + STEP * Assistant::ALL.len() as isize;
@@ -804,6 +812,14 @@ impl Delegate {
             5 => self.player(Some(Player::Music)),
             6 => self.player(Some(Player::Spotify)),
             7 => self.player(None),
+            DESK => {
+                if self.ivars().deck.borrow().track.is_none() {
+                    self.act(Action::Select(Page::Music));
+                    self.peek()
+                } else {
+                    self.desk(!self.ivars().desk.on.get())
+                }
+            }
             8 => self.rebuild(true),
             9 => self.act(Action::Start(25)),
             10 => self.act(Action::Select(Page::Watch)),
@@ -913,6 +929,10 @@ impl Delegate {
         if key == "NoArtwork" {
             self.ivars().media.forget();
             self.transport(None);
+        }
+        if key == "NoDesk" {
+            self.desk(false);
+            self.desk_item();
         }
         if key == "Online" {
             self.ivars().media.words.take();

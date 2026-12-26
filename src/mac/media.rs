@@ -4,6 +4,7 @@ use super::*;
 use cover::Turn;
 use nox::{
     activity::Track,
+    desk::Style,
     lyrics::{self, Lyrics, Words},
     media::{Player, address, artwork},
     stage,
@@ -29,13 +30,14 @@ pub(super) struct Transport {
     queued: RefCell<std::collections::VecDeque<Action>>,
     pub(super) status: Cell<&'static str>,
     pub(super) cover: Picture,
-    /// Only loaded while the full screen player is open.
+    /// Only loaded while the full screen player or the desktop shows it.
     pub(super) large: Picture,
     pub(super) palette: Cell<Option<[[f64; 3]; 3]>>,
     pub(super) turn: Cell<Turn>,
     /// Track of the current cover. The picture is read once per track.
     drawn: RefCell<Option<Key>>,
-    wide: Cell<bool>,
+    /// Side of the large copy in pixels, or zero.
+    wide: Cell<i32>,
     pub(super) words: RefCell<Words>,
     spoken: RefCell<Option<Key>>,
 }
@@ -53,7 +55,7 @@ impl Default for Transport {
             palette: Cell::new(None),
             turn: Cell::new(Turn::Next),
             drawn: RefCell::default(),
-            wide: Cell::new(false),
+            wide: Cell::new(0),
             words: RefCell::default(),
             spoken: RefCell::default(),
         }
@@ -72,7 +74,7 @@ impl Transport {
     /// A cover drawn for Nox, for photos.
     #[cfg(feature = "gallery")]
     pub(super) fn rehearse(&self, path: &str) {
-        self.wide.set(true);
+        self.wide.set(self.wide.get().max(640));
         self.forget();
         if let Ok(bytes) = std::fs::read(path) {
             self.dress(&bytes)
@@ -81,8 +83,8 @@ impl Transport {
     fn dress(&self, bytes: &[u8]) {
         let small = thumbnail(bytes, 96);
         self.palette.set(small.as_deref().and_then(sample));
-        if self.wide.get() {
-            self.large.replace(thumbnail(bytes, 640));
+        if self.wide.get() > 0 {
+            self.large.replace(thumbnail(bytes, self.wide.get()));
         }
         self.cover.replace(small);
     }
@@ -424,8 +426,8 @@ impl Delegate {
             action,
             cover: !settings::on("NoArtwork"),
             online: settings::on("Online"),
-            // The full screen player asks once more, for a sharper copy.
-            have: if m.wide.get() && m.large.borrow().is_none() {
+            // Asked once more for a sharper copy.
+            have: if m.wide.get() > 0 && m.large.borrow().is_none() {
                 None
             } else {
                 m.drawn.borrow().clone()
@@ -474,14 +476,23 @@ impl Delegate {
         ))
         .exec_async(work);
     }
-    /// The full screen player shows a sharper copy of the cover.
-    pub(super) fn sharpen(&self, wide: bool) {
-        let m = &self.ivars().media;
-        m.wide.set(wide);
-        if wide {
-            self.transport(None)
+    /// The full screen player and the desktop show a sharper copy of the cover.
+    pub(super) fn sharpen(&self) {
+        let data = self.ivars();
+        let side = if data.desk.on.get() && data.desk.style() == Style::Stomp {
+            1600
+        } else if data.show.borrow().is_some() {
+            640
         } else {
+            0
+        };
+        let m = &data.media;
+        if side == 0 {
             m.large.take();
+        }
+        if side > m.wide.replace(side) {
+            m.large.take();
+            self.transport(None)
         }
     }
     /// Looks for the lyrics of the current track, only while they are on screen.

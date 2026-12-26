@@ -3,6 +3,7 @@ use crate::{
     State,
     agent::{self, Agents, Event},
     assistant::{Assistant, Source},
+    desk::Style,
 };
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Page {
@@ -54,6 +55,10 @@ pub enum Action {
     /// Agrees to look up lyrics online.
     Allow,
     Close,
+    /// The tab of the music card: opens it, and puts the lyrics on the desktop or takes them away.
+    Desk,
+    /// How the lyrics look on the desktop.
+    Look(Style),
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Repeat {
@@ -425,7 +430,11 @@ impl Deck {
             (Watch, Prev) => self.watch = Clock::default(),
             (Watch, Main) => self.watch.toggle(now),
             (Watch, Next) => self.page = Focus,
-            (_, Shuffle | Repeat | Player | Lyrics | Volume(_) | Allow | Close | Seek(_)) => {}
+            (
+                _,
+                Shuffle | Repeat | Player | Lyrics | Volume(_) | Allow | Close | Seek(_) | Desk
+                | Look(_),
+            ) => {}
             (_, Prev) => self.page = Home,
             (_, Next) => self.page = Focus,
             (_, Main) => {}

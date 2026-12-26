@@ -115,6 +115,12 @@ The open notch lets your desktop through, with the clear glass of macOS 26 or a 
 
 <sub>Photographed on macOS 26, with invented tracks, covers and lyrics. The lock was simulated.</sub>
 
+### Lyrics on the desktop
+
+While a song plays, click the note of the music card. The words land on your desktop, behind the icons and the windows. Click it again and your wallpaper is back.
+
+Seven styles, picked on the card: **Stomp**, **Tower**, **Rush**, **Fisheye**, **Elastic**, **Sticker** and **Quote**. Songs without synced lyrics show their title instead. Nothing is drawn while the music is paused or windows cover the desktop.
+
 ## Windows that match
 
 <table>

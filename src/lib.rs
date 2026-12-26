@@ -1,6 +1,7 @@
 //! Platform-independent layout in global AppKit points and interaction policy.
 #![forbid(unsafe_code)]
 pub mod activity;
+pub mod desk;
 pub mod files;
 pub mod guide;
 pub mod hooks;

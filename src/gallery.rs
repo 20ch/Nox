@@ -8,9 +8,10 @@ use crate::{
         Origin, Source,
     },
     bubble::Row,
+    desk::Style,
     lyrics::Lyrics,
     pods::Pods,
-    scene::{Face, GLOW, Icon, MINT, PEACH, Stat},
+    scene::{Desk, Face, GLOW, Icon, MINT, PEACH, Stat},
     stage::View,
     wing::{self, Wing},
 };
@@ -286,6 +287,11 @@ pub fn scenes() -> Vec<(&'static str, Face)> {
         "-2:22",
     );
     music.modes = Some((true, Repeat::Off));
+    let mut desk = music.clone();
+    desk.desk = Some(Desk {
+        style: Style::Tower,
+        ask: false,
+    });
     let mut task = Face::new(
         Page::Home,
         "File transfer",
@@ -425,5 +431,6 @@ pub fn scenes() -> Vec<(&'static str, Face)> {
         ("T3 Code a fini", Face::turn(T3, "T3 Code is done", "")),
         ("Claude Code dans OpenBot", agent(OPENBOT, prompt(Claude))),
         ("OpenBot a fini", Face::turn(OPENBOT, "OpenBot is done", "")),
+        ("Paroles sur le bureau", desk),
     ]
 }

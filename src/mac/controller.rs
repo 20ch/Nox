@@ -3,6 +3,7 @@ use nox::timing::{Display, meeting_deadline, next_bubble, next_update};
 use nox::{
     activity::{Lock, NoticeKind, duration, fraction},
     icon::Icon,
+    lyrics::Words,
     scene::{self, Face, GLOW, MINT, PEACH, Stat},
     wing,
 };
@@ -110,7 +111,12 @@ define_class!(
                     if i.ivars().surface.as_ref().is_some_and(Surface::is_short){return}
                     let p=event.locationInWindow();
                     let card=face(&d.ivars().deck.borrow(),now(),false,d.ivars());
-                    if let Some(action)=scene::hit(self.frame().size.width,&card,p.x,p.y){d.act(action)}
+                    // A click on the note does more than a swipe to its page.
+                    match scene::hit(self.frame().size.width,&card,p.x,p.y){
+                        Some(Action::Select(Page::Music))=>d.act(Action::Desk),
+                        Some(action)=>d.act(action),
+                        None=>{}
+                    }
                 }
             });
         }
@@ -183,6 +189,16 @@ fn drop_face() -> Face {
 }
 
 fn face(deck: &Deck, t: u64, notice: bool, app: &AppData) -> Face {
+    let mut face = content(deck, t, notice, app);
+    if app.desk.on.get() && deck.track.is_some() && !face.banner {
+        face.desk = Some(scene::Desk {
+            style: app.desk.style(),
+            ask: *app.media.words.borrow() == Words::Ask,
+        })
+    }
+    face
+}
+fn content(deck: &Deck, t: u64, notice: bool, app: &AppData) -> Face {
     use Page::*;
     if notice && let Some(b) = &deck.banner {
         if b.kind == NoticeKind::Pods
@@ -311,6 +327,24 @@ impl Delegate {
             calendar::show(self.mtm());
             return;
         }
+        if let Action::Look(style) = a {
+            drop(deck);
+            return self.look(style);
+        }
+        if a == Action::Desk {
+            let here = deck.page == Page::Music;
+            let song = deck.track.is_some();
+            drop(deck);
+            if !here {
+                self.act(Action::Select(Page::Music))
+            }
+            // From another page, a note already lit only opens its card.
+            let on = data.desk.on.get();
+            if song && !(on && !here) {
+                self.desk(!on)
+            }
+            return;
+        }
         if deck.page == Page::Music {
             if deck.track.is_some()
                 && matches!(
@@ -322,6 +356,7 @@ impl Delegate {
                         | Action::Shuffle
                         | Action::Repeat
                         | Action::Player
+                        | Action::Allow
                 )
             {
                 drop(deck);
