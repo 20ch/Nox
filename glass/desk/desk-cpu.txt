@@ -1,0 +1,7 @@
+Stomp 6.2 % CPU
+Tower 21.1% CPU
+Rush 7.4 % CPU
+Fisheye 11.2% CPU
+Elastic 7.9 % CPU
+Sticker 9.3 % CPU
+Quote 8.2 % CPU

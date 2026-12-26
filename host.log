@@ -1,0 +1,28 @@
+ProductName:		macOS
+ProductVersion:		15.8.3
+BuildVersion:		24H241
+Xcode 16.4
+Build version 16F6
+info: syncing channel updates for stable-aarch64-apple-darwin
+info: latest update on 2026-12-24 for version 1.101.0 (4fe83d837 2026-12-22)
+info: removing previous version of component rustfmt
+info: removing previous version of component clippy
+info: removing previous version of component cargo
+info: removing previous version of component rust-std
+info: removing previous version of component rustc
+info: downloading 5 components
+
+  stable-aarch64-apple-darwin updated - rustc 1.101.0 (4fe83d837 2026-12-22) (from rustc 1.100.1 (20ddd0171 2026-11-25))
+
+info: self-update is disabled for this build of rustup
+info: any updates to rustup will need to be fetched with your system package manager
+info: override toolchain for /Users/runner/work/Nox/Nox set to stable-aarch64-apple-darwin
+info: component rust-std is up to date
+info: downloading component rust-std
+rustc 1.101.0 (4fe83d837 2026-12-22)
+binary: rustc
+commit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
+commit-date: 2026-12-22
+host: aarch64-apple-darwin
+release: 1.101.0
+LLVM version: 23.1.8

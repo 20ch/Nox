@@ -1,0 +1,32 @@
+   Compiling nox v0.5.0 (/Users/runner/work/Nox/Nox)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.81s
+     Running `target/debug/nox --render-gallery`
+wing 01 Verrouillé
+wing 02 Déverrouillé
+wing 03 Musique
+wing 04 Concentration
+wing 05 Musique et minuteur
+wing 06 Chronomètre
+wing 07 Bientôt
+wing 08 En charge
+wing 09 Chargé
+wing 10 Sur batterie
+wing 11 Claude Code
+wing 12 Claude Code, sans la demande
+wing 13 Codex
+wing 14 Codex, sans la demande
+wing 15 Claude Code puis Codex
+wing 16 Antigravity
+wing 17 Antigravity, sans la demande
+wing 18 Claude Code dans T3 Code
+wing 19 Claude Code dans OpenBot
+bubble 01 Une bulle
+bubble 02 Deux bulles
+bubble 03 Deux bulles, encoche virtuelle
+bubble 04 En charge, les bulles suivent
+bubble 05 La bulle s’étire
+bubble 06 Le col s’amincit
+bubble 07 Minuteur et Claude Code
+bubble 08 Claude Code et musique
+bubble 09 Claude Code et musique, encoche virtuelle
+bubble 10 Minuteur, Claude Code puis Codex

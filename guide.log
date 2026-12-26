@@ -1,0 +1,25 @@
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+before the last click:
+nothing written
+after the last click:
+{
+    Guided = 1;
+    Instant = 1;
+    LocalEvents = 1;
+}
+Physical footprint:         12.9M
+Physical footprint (peak):  13.9M
+All zones: 39824 nodes malloced - Sizes: 384KB[1] 27KB[1] 22KB[4] 18KB[1] 16KB[5] 13KB[1] 12KB[1] 11.5KB[1] 10.5KB[2] 10KB[8] 9.5KB[2] 9KB[2] 8.5KB[8] 8KB[18] 7.5KB[3] 6KB[5] 5.5KB[2] 5KB[14] 4.5KB[5] 4KB[28] 3.5KB[15] 3KB[26] 2.5KB[103] 2KB[236] 1.5KB[80] 1KB[54] 1008[5] 992[24] 976[2] 944[1] 928[2] 912[3] 880[3] 848[3] 832[11] 816[2] 800[56] 784[19] 768[4] 752[15] 736[1] 720[1] 704[3] 688[6] 672[23] 656[46] 640[4] 624[12] 608[15] 592[7] 576[30] 560[27] 544[18] 528[12] 512[101] 480[4] 464[28] 448[23] 432[26] 416[91] 400[71] 384[28] 368[119] 352[100] 336[205] 320[15] 304[86] 288[135] 272[130] 256[264] 240[71] 224[319] 208[371] 192[351] 176[104] 160[165] 144[455] 128[1053] 112[3813] 96[671] 80[1652] 64[4869] 48[8386] 32[12540] 16[2597] 
+All zones: 39824 nodes (5336352 bytes)
+      12        384      32.0   CGDisplayMode                                     CFType  SkyLight
+       6         96      16.0   SLSEventAuthenticationMessageVersionedPID         ObjC    SkyLight
+       3        336     112.0   SLSSkyLightEventAuthenticationMessage             ObjC    SkyLight
+       3         96      32.0   CGEvent                                           CFType  SkyLight
+       3         96      32.0   SLSEventAuthenticationMessageEventType            ObjC    SkyLight
+       2        608     304.0   CGEventSource                                     CFType  SkyLight
+       2        512     256.0   CGSWindow                                         CFType  SkyLight
+       1        128     128.0   CGSConnection                                     CFType  SkyLight
+       1        128     128.0   SLSTransaction                                    CFType  SkyLight
+       1         48      48.0   std::__shared_ptr_emplace<WS::Shmem>              C++     SkyLight
+       1         48      48.0   std::__shared_ptr_pointer<CGSBacktrace*, void (*)(CGSBacktrace*)>  C++     SkyLight
+       1         32      32.0   CAGradientLayer                                   ObjC    QuartzCore

@@ -1,0 +1,29 @@
+before the last click:
+{
+    Look = Quote;
+    Verses = 1;
+}
+after the last click:
+{
+    Guided = 1;
+    Instant = 1;
+    LocalEvents = 1;
+    Look = Quote;
+    Verses = 1;
+}
+Physical footprint:         16.6M
+Physical footprint (peak):  17.3M
+All zones: 47560 nodes malloced - Sizes: 28KB[1] 24KB[4] 20KB[2] 16KB[30] 14KB[2] 12KB[3] 10KB[15] 8KB[35] 6KB[12] 5KB[27] 4KB[35] 3.5KB[83] 3KB[23] 2.5KB[102] 2KB[130] 1.75KB[85] 1.5KB[37] 1.25KB[61] 1KB[106] 896[97] 768[91] 640[151] 512[161] 448[239] 384[496] 320[397] 272[1] 256[386] 224[476] 200[1] 192[458] 160[634] 140[1] 137[1] 128[1246] 112[4439] 104[2] 96[738] 90[1] 88[2] 85[9] 84[1] 83[1] 80[2120] 76[3] 72[4] 67[3] 65[1] 64[5554] 63[2] 60[8] 56[4] 55[2] 52[5] 51[1] 50[1] 49[1] 48[10104] 47[2] 40[15] 36[8] 35[3] 33[1] 32[15571] 31[3] 30[1] 28[36] 24[14] 22[1] 20[3] 18[4] 17[1] 16[3190] 14[1] 13[6] 12[11] 10[2] 8[30] 4[18] 1[4] 
+All zones: 47560 nodes (6261637 bytes)
+      12        384      32.0   CGDisplayMode                                     CFType  SkyLight
+       4         64      16.0   SLSEventAuthenticationMessageVersionedPID         ObjC    SkyLight
+       2        224     112.0   SLSSkyLightEventAuthenticationMessage             ObjC    SkyLight
+       2         64      32.0   CGEvent                                           CFType  SkyLight
+       2         64      32.0   SLSEventAuthenticationMessageEventType            ObjC    SkyLight
+       1        320     320.0   CGSWindow                                         CFType  SkyLight
+       1        128     128.0   CGSConnection                                     CFType  SkyLight
+       1        128     128.0   SLSTransaction                                    CFType  SkyLight
+       1         96      96.0   CGEventSource                                     CFType  SkyLight
+       1         48      48.0   std::__shared_ptr_emplace<WS::Shmem>              C++     SkyLight
+       1         48      48.0   std::__shared_ptr_pointer<CGSBacktrace*, void (*)(CGSBacktrace*)>  C++     SkyLight
+       1         32      32.0   CAGradientLayer                                   ObjC    QuartzCore
