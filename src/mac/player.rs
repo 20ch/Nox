@@ -913,8 +913,8 @@ impl Delegate {
             (name, 0) if name.starts_with("desk-") => {
                 let style = name.trim_start_matches("desk-");
                 let style = nox::desk::Style::from_name(style).unwrap_or_default();
-                self.desk(true);
                 self.look(style);
+                self.desk(true);
                 song("Violet Hours", "docs/assets/samples/dusk.jpg");
                 if name == "desk-card" {
                     for island in &islands {
