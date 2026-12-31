@@ -1,0 +1,92 @@
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk
+packaging/Info.plist: OK
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded objc2-io-surface v0.3.2
+  Downloaded objc2-service-management v0.3.2
+  Downloaded objc2-encode v4.1.0
+  Downloaded objc2-core-audio-types v0.3.2
+  Downloaded objc2-quartz-core v0.3.2
+  Downloaded objc2-core-audio v0.3.2
+  Downloaded objc2-event-kit v0.3.2
+  Downloaded objc2-image-io v0.3.2
+  Downloaded block2 v0.6.2
+  Downloaded dispatch2 v0.3.1
+  Downloaded bitflags v2.13.2
+  Downloaded objc2-core-graphics v0.3.2
+  Downloaded objc2-core-text v0.3.2
+  Downloaded objc2-core-foundation v0.3.2
+  Downloaded objc2 v0.6.5
+  Downloaded objc2-io-kit v0.3.2
+  Downloaded objc2-security v0.3.2
+  Downloaded objc2-foundation v0.3.2
+  Downloaded objc2-app-kit v0.3.2
+  Downloaded libc v0.2.192
+   Compiling objc2 v0.6.5
+   Compiling objc2-encode v4.1.0
+   Compiling bitflags v2.13.2
+   Compiling libc v0.2.192
+   Compiling objc2-core-audio-types v0.3.2
+   Compiling dispatch2 v0.3.1
+   Compiling objc2-core-foundation v0.3.2
+   Compiling block2 v0.6.2
+   Compiling objc2-core-graphics v0.3.2
+   Compiling objc2-foundation v0.3.2
+   Compiling objc2-io-kit v0.3.2
+   Compiling objc2-core-audio v0.3.2
+   Compiling objc2-core-text v0.3.2
+   Compiling objc2-image-io v0.3.2
+   Compiling objc2-quartz-core v0.3.2
+   Compiling objc2-event-kit v0.3.2
+   Compiling objc2-service-management v0.3.2
+   Compiling objc2-app-kit v0.3.2
+   Compiling nox v0.5.1 (/Users/runner/work/Nox/Nox)
+    Finished `release` profile [optimized] target(s) in 24.86s
+   Compiling objc2 v0.6.5
+   Compiling bitflags v2.13.2
+   Compiling objc2-encode v4.1.0
+   Compiling libc v0.2.192
+   Compiling objc2-core-audio-types v0.3.2
+   Compiling dispatch2 v0.3.1
+   Compiling objc2-core-foundation v0.3.2
+   Compiling block2 v0.6.2
+   Compiling objc2-core-graphics v0.3.2
+   Compiling objc2-foundation v0.3.2
+   Compiling objc2-io-kit v0.3.2
+   Compiling objc2-core-audio v0.3.2
+   Compiling objc2-image-io v0.3.2
+   Compiling objc2-core-text v0.3.2
+   Compiling objc2-quartz-core v0.3.2
+   Compiling objc2-service-management v0.3.2
+   Compiling objc2-event-kit v0.3.2
+   Compiling objc2-app-kit v0.3.2
+   Compiling nox v0.5.1 (/Users/runner/work/Nox/Nox)
+    Finished `release` profile [optimized] target(s) in 26.88s
+Architectures in the fat file: /Users/runner/work/Nox/Nox/dist/local.XD6Kv6hO/Nox.app/Contents/MacOS/Nox are: x86_64 arm64 
+/Users/runner/work/Nox/Nox/dist/local.XD6Kv6hO/Nox.app: replacing existing signature
+/Users/runner/work/Nox/Nox/dist/local.XD6Kv6hO/Nox.app: valid on disk
+/Users/runner/work/Nox/Nox/dist/local.XD6Kv6hO/Nox.app: satisfies its Designated Requirement
+/Users/runner/work/Nox/Nox/dist/local.XD6Kv6hO/Nox.app/Contents/MacOS/Nox: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64]
+/Users/runner/work/Nox/Nox/dist/local.XD6Kv6hO/Nox.app/Contents/MacOS/Nox (for architecture x86_64):	Mach-O 64-bit executable x86_64
+/Users/runner/work/Nox/Nox/dist/local.XD6Kv6hO/Nox.app/Contents/MacOS/Nox (for architecture arm64):	Mach-O 64-bit executable arm64
+Bundle logical bytes: 3704909
+created: /Users/runner/work/Nox/Nox/dist/local.XD6Kv6hO/Nox.dmg
+Checksumming Protective Master Boot Record (MBR : 0)…
+Protective Master Boot Record (MBR :: verified   CRC32 $11F1D681
+Checksumming GPT Header (Primary GPT Header : 1)…
+ GPT Header (Primary GPT Header : 1): verified   CRC32 $2A2B150C
+Checksumming GPT Partition Data (Primary GPT Table : 2)…
+GPT Partition Data (Primary GPT Tabl: verified   CRC32 $0EB6BAA9
+Checksumming  (Apple_Free : 3)…
+                    (Apple_Free : 3): verified   CRC32 $00000000
+Checksumming disk image (Apple_APFS : 4)…
+         disk image (Apple_APFS : 4): verified   CRC32 $BB4F2298
+Checksumming  (Apple_Free : 5)…
+                    (Apple_Free : 5): verified   CRC32 $00000000
+Checksumming GPT Partition Data (Backup GPT Table : 6)…
+GPT Partition Data (Backup GPT Table: verified   CRC32 $0EB6BAA9
+Checksumming GPT Header (Backup GPT Header : 7)…
+  GPT Header (Backup GPT Header : 7): verified   CRC32 $CA5080E5
+verified   CRC32 $7C275454
+hdiutil: verify: checksum of "/Users/runner/work/Nox/Nox/dist/local.XD6Kv6hO/Nox.dmg" is VALID
+Local test app: /Users/runner/work/Nox/Nox/dist/local.XD6Kv6hO/Nox.app
