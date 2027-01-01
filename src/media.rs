@@ -1,21 +1,26 @@
 //! The adapter only interpolates known positions. No metadata becomes code.
-use crate::activity::{Repeat, Track};
+use crate::activity::{Action, Repeat, Track};
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Player {
     Music,
     Spotify,
+    /// The Liner desktop player, read through its local socket.
+    Liner,
 }
 impl Player {
+    pub const ALL: [Self; 3] = [Self::Music, Self::Spotify, Self::Liner];
     pub fn name(self) -> &'static str {
         match self {
             Self::Music => "Music",
             Self::Spotify => "Spotify",
+            Self::Liner => "Liner",
         }
     }
     pub fn id(self) -> &'static str {
         match self {
             Self::Music => "com.apple.Music",
             Self::Spotify => "com.spotify.client",
+            Self::Liner => "com.hkamori.liner",
         }
     }
     pub fn parse(self, raw: &str, now: u64) -> Option<Track> {
@@ -86,6 +91,25 @@ pub fn artwork(raw: &str) -> Option<Vec<u8>> {
     (bytes.starts_with(&[255, 216, 255]) || bytes.starts_with(b"\x89PNG\r\n\x1a\n"))
         .then_some(bytes)
 }
+/// The line Liner reads on its socket. Fixed words, one number at most.
+pub fn order(action: Option<Action>) -> String {
+    match action {
+        Some(Action::Prev) => "prev".into(),
+        Some(Action::Main) => "toggle".into(),
+        Some(Action::Next) => "next".into(),
+        Some(Action::Seek(percent)) => format!("seek {}", percent.min(100)),
+        Some(Action::Shuffle) => "shuffle".into(),
+        Some(Action::Repeat) => "repeat".into(),
+        _ => "state".into(),
+    }
+}
+/// Cover bytes sent by Liner: JPEG, PNG or WebP, at most 4 MiB.
+pub fn picture(bytes: Vec<u8>) -> Option<Vec<u8>> {
+    let webp = bytes.len() > 12 && bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WEBP";
+    let known =
+        bytes.starts_with(&[255, 216, 255]) || bytes.starts_with(b"\x89PNG\r\n\x1a\n") || webp;
+    (known && bytes.len() <= 4_194_304).then_some(bytes)
+}
 /// Cover address given by Spotify. Any other host is refused.
 pub fn address(raw: &str) -> Option<&str> {
     let url = raw.trim();
@@ -111,6 +135,25 @@ mod tests {
             "2\x1f0\x1f1\x1f0\x1f3\x1ft\x1fa",
         ] {
             assert!(Player::Music.parse(v, 0).is_none());
+        }
+    }
+    #[test]
+    fn liner_orders_are_fixed() {
+        assert_eq!(order(None), "state");
+        assert_eq!(order(Some(Action::Main)), "toggle");
+        assert_eq!(order(Some(Action::Seek(250))), "seek 100");
+        assert_eq!(order(Some(Action::Close)), "state");
+        let t = Player::Liner
+            .parse("1000\x1f400\x1f0\x1f0\x1f1\x1fNuit\x1fB", 5)
+            .unwrap();
+        assert_eq!((t.app.as_str(), t.repeat), ("Liner", Repeat::All));
+    }
+    #[test]
+    fn liner_pictures_are_images() {
+        assert!(picture(b"\x89PNG\r\n\x1a\nrest".to_vec()).is_some());
+        assert!(picture(b"RIFF\0\0\0\0WEBPVP8 ".to_vec()).is_some());
+        for bad in [&b""[..], b"<html>", b"RIFF\0\0\0\0WAVEfmt "] {
+            assert!(picture(bad.to_vec()).is_none())
         }
     }
     #[test]

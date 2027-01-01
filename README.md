@@ -88,7 +88,7 @@ Hover to open. Swipe, click a page marker or click the title to move between car
 </tr>
 <tr>
 <td><img src="docs/assets/cards/stopwatch.png" alt="Stopwatch card"><br><b>Stopwatch</b><br>Keeps counting while the Mac sleeps.</td>
-<td><img src="docs/assets/cards/music.png" alt="Music card"><br><b>Music</b><br>Apple Music or Spotify, with scrubbing, shuffle and repeat.</td>
+<td><img src="docs/assets/cards/music.png" alt="Music card"><br><b>Music</b><br>Apple Music, Spotify or Liner, with scrubbing, shuffle and repeat.</td>
 </tr>
 <tr>
 <td><img src="docs/assets/cards/system.png" alt="System card"><br><b>System</b><br>CPU, memory, network and battery, sampled only while visible.</td>

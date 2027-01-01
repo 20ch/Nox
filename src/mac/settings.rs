@@ -259,7 +259,7 @@ const OPTIONS: &[Choice] = &[
         3,
         "NoArtwork",
         "Album artwork",
-        "Read from Apple Music, kept in memory only",
+        "Read from your player, kept in memory only",
     ),
     choice(
         3,
@@ -401,6 +401,7 @@ const LINKS: &[(usize, &str, &str, isize)] = &[
     (2, "See the current motion", "Preview", 8),
     (3, "Apple Music", "Connect", 5),
     (3, "Spotify", "Connect", 6),
+    (3, "Liner", "Connect", LINER),
     (3, "Current player", "Disconnect", 7),
     (4, "Focus for 25 minutes", "Start", 9),
     (4, "Stopwatch", "Show", 10),
@@ -447,6 +448,8 @@ const _: () = assert!(TOP - TIGHT * 2. * Assistant::ALL.len() as f64 - 16. - NOT
 pub(super) const GUIDE: isize = 19;
 /// Shows or hides the lyrics on the desktop.
 pub(super) const DESK: isize = 20;
+/// Follows the Liner player.
+pub(super) const LINER: isize = 21;
 /// Buttons to connect an assistant: `STEP` tags for each, far from other tools.
 const STEP: isize = 6;
 const STEPS: std::ops::Range<isize> = 100..100 + STEP * Assistant::ALL.len() as isize;
@@ -609,22 +612,23 @@ impl Delegate {
             top = rows.y - 16.;
         }
         if matches!(index, 3 | ALERTS) {
-            let output = signals::audio_label().unwrap_or_else(|| "Unavailable".into());
-            let mut rows = Rows::new(&v, top, if index == 3 { 2 } else { 1 }, 40.);
-            rows.value("Sound output", &output);
+            // One row each: the music pane has a third player to connect.
+            let mut rows = Rows::new(&v, top, 1, 40.);
             if index == 3 {
-                rows.value(
-                    "Open now",
-                    match (
-                        media::running(Player::Music),
-                        media::running(Player::Spotify),
-                    ) {
-                        (true, true) => "Music and Spotify",
-                        (true, false) => "Music",
-                        (false, true) => "Spotify",
-                        _ => "No player",
-                    },
-                );
+                let open: Vec<_> = Player::ALL
+                    .into_iter()
+                    .filter(|p| media::running(*p))
+                    .map(Player::name)
+                    .collect();
+                let open = match open.as_slice() {
+                    [] => "No player".to_string(),
+                    [one] => one.to_string(),
+                    [first @ .., last] => format!("{} and {last}", first.join(", ")),
+                };
+                rows.value("Open now", &open);
+            } else {
+                let output = signals::audio_label().unwrap_or_else(|| "Unavailable".into());
+                rows.value("Sound output", &output);
             }
             top = rows.y - 16.;
         }
@@ -851,6 +855,7 @@ impl Delegate {
             4 => shelf::show(self.mtm()),
             5 => self.player(Some(Player::Music)),
             6 => self.player(Some(Player::Spotify)),
+            LINER => self.player(Some(Player::Liner)),
             7 => self.player(None),
             DESK => {
                 if self.ivars().deck.borrow().track.is_none() {
