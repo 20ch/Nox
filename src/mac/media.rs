@@ -6,15 +6,18 @@ use nox::{
     activity::Track,
     desk::Style,
     lyrics::{self, Lyrics, Words},
-    media::{Player, address, artwork},
+    media::{Player, address, artwork, order, picture},
     stage,
 };
 use objc2_core_foundation::*;
 use objc2_core_graphics::*;
 use objc2_image_io::*;
 use std::{
-    io::Read,
+    io::{Read, Write},
+    os::unix::net::UnixStream,
+    path::PathBuf,
     process::{Command, Stdio},
+    time::Duration,
 };
 /// Title and artist: enough to tell one track from the next.
 type Key = (String, String);
@@ -93,15 +96,31 @@ fn hint(p: Player) -> &'static NSString {
     match p {
         Player::Music => ns_string!("com.apple.Music.playerInfo"),
         Player::Spotify => ns_string!("com.spotify.client.PlaybackStateChanged"),
+        Player::Liner => ns_string!("com.hkamori.liner.playerInfo"),
     }
+}
+/// Where Liner listens, readable by this user only.
+fn socket() -> Option<PathBuf> {
+    let home = PathBuf::from(std::env::var_os("HOME")?);
+    Some(home.join("Library/Application Support/Liner/nox.sock"))
+}
+/// One fixed order to Liner, and its answer, refused past a limit.
+fn ask(order: &str, limit: u64) -> Option<Vec<u8>> {
+    let mut stream = UnixStream::connect(socket()?).ok()?;
+    let wait = Some(Duration::from_secs(4));
+    stream.set_read_timeout(wait).ok()?;
+    stream.set_write_timeout(wait).ok()?;
+    stream.write_all(format!("{order}\n").as_bytes()).ok()?;
+    stream.shutdown(std::net::Shutdown::Write).ok()?;
+    let mut raw = Vec::new();
+    stream.take(limit + 1).read_to_end(&mut raw).ok()?;
+    (raw.len() as u64 <= limit).then_some(raw)
 }
 /// The player to follow each time Nox opens. Only its name is kept.
 pub(super) fn chosen() -> Option<Player> {
     let id = NSUserDefaults::standardUserDefaults().stringForKey(ns_string!("Player"))?;
     let id = id.to_string();
-    [Player::Music, Player::Spotify]
-        .into_iter()
-        .find(|p| p.id() == id)
+    Player::ALL.into_iter().find(|p| p.id() == id)
 }
 pub(super) fn running(p: Player) -> bool {
     NSRunningApplication::runningApplicationsWithBundleIdentifier(&NSString::from_str(p.id()))
@@ -155,18 +174,24 @@ fn fetch(url: &str, limit: usize) -> Option<(u16, Vec<u8>)> {
     let code = raw.split_off(raw.len().checked_sub(3)?);
     Some((std::str::from_utf8(&code).ok()?.parse().ok()?, raw))
 }
-/// Lyrics stored in Apple Music, then the online ones once allowed.
+/// Lyrics stored in Apple Music or given by Liner, then the online ones once allowed.
 fn words(p: Player, track: &Track, online: bool) -> Words {
     let own = || {
-        let body = "set sep to ASCII character 31\n\
-            return (name of current track) & sep & (lyrics of current track)";
-        let raw = script(p, body, false, 65_536)?;
+        let raw = if p == Player::Liner {
+            String::from_utf8(ask("lyrics", 262_144)?).ok()?
+        } else {
+            let body = "set sep to ASCII character 31\n\
+                return (name of current track) & sep & (lyrics of current track)";
+            script(p, body, false, 65_536)?
+        };
         let (name, text) = raw.split_once('\u{1f}')?;
         // The player may already be on another track.
         let same = track.name.starts_with(name.trim()) || name.starts_with(&track.name);
         same.then(|| Lyrics::lrc(text).or_else(|| Lyrics::plain(text)))?
     };
-    let own = (p == Player::Music).then(own).flatten();
+    let own = matches!(p, Player::Music | Player::Liner)
+        .then(own)
+        .flatten();
     if own.as_ref().is_some_and(|l| l.synced) || !online {
         return own.map_or(Words::Ask, Words::Found);
     }
@@ -187,7 +212,22 @@ struct Wish {
     /// Track whose cover is already here.
     have: Option<Key>,
 }
+/// Liner answers on its socket in the same form as the scripts.
+fn liner(wish: Wish) -> Option<(Track, Option<Vec<u8>>)> {
+    let raw = String::from_utf8(ask(&order(wish.action), 4096)?).ok()?;
+    let track = Player::Liner.parse(&raw, controller::now())?;
+    let known = wish.have.is_some_and(|k| k == key(&track));
+    // Liner already holds the cover: nothing leaves this Mac for it.
+    let bytes = (wish.cover && !known)
+        .then(|| ask("cover", 4_194_304))
+        .flatten()
+        .and_then(picture);
+    Some((track, bytes))
+}
 fn query(p: Player, wish: Wish) -> Option<(Track, Option<Vec<u8>>)> {
+    if p == Player::Liner {
+        return liner(wish);
+    }
     let command = match wish.action {
         Some(Action::Prev) => "previous track".into(),
         Some(Action::Main) => "playpause".into(),
@@ -199,7 +239,7 @@ fn query(p: Player, wish: Wish) -> Option<(Track, Option<Vec<u8>>)> {
         ),
         Some(Action::Shuffle) => match p {
             Player::Music => "try\nset shuffle enabled to not shuffle enabled\nend try".into(),
-            Player::Spotify => "try\nset shuffling to not shuffling\nend try".into(),
+            _ => "try\nset shuffling to not shuffling\nend try".into(),
         },
         Some(Action::Repeat) => match p {
             Player::Music => r#"try
@@ -212,7 +252,7 @@ set song repeat to off
 end if
 end try"#
                 .into(),
-            Player::Spotify => "try\nset repeating to not repeating\nend try".into(),
+            _ => "try\nset repeating to not repeating\nend try".into(),
         },
         _ => String::new(),
     };
@@ -223,7 +263,7 @@ end try"#
 if song repeat is all then set againCode to "1"
 if song repeat is one then set againCode to "2""#
         }
-        Player::Spotify => {
+        _ => {
             r#"if shuffling then set mixCode to "1"
 if repeating then set againCode to "1""#
         }
@@ -328,7 +368,7 @@ impl Delegate {
     pub(super) fn follow(&self) {
         let center = NSDistributedNotificationCenter::defaultCenter();
         let chosen = chosen();
-        for p in [Player::Music, Player::Spotify] {
+        for p in Player::ALL {
             // SAFETY: delegate lives for the app lifetime. Ignore payload.
             unsafe {
                 center.removeObserver_name_object(self, Some(hint(p)), None);
@@ -458,7 +498,11 @@ impl Delegate {
                             d.pump();
                         } else {
                             d.attach(None);
-                            m.status.set("Check playback and Automation access");
+                            m.status.set(if p == Player::Liner {
+                                "Press play in Liner"
+                            } else {
+                                "Check playback and Automation access"
+                            });
                             controller::repaint();
                         }
                     }

@@ -744,10 +744,11 @@ impl Delegate {
                 item.setTarget(Some(self));
             }
             menu.addItem(&NSMenuItem::separatorItem(mtm));
-            const TOOLS: [(isize, &str, &str); 9] = [
+            const TOOLS: [(isize, &str, &str); 10] = [
                 (settings::DESK, "Lyrics on Desktop", "quote.bubble"),
                 (5, "Connect Apple Music…", "music.note"),
                 (6, "Connect Spotify…", "waveform"),
+                (settings::LINER, "Connect Liner…", "play.circle"),
                 (7, "Disconnect player", "xmark.circle"),
                 (4, "File Shelf…", "tray.full"),
                 (0, "Clipboard…", "doc.on.clipboard"),
